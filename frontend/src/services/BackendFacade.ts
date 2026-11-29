@@ -225,6 +225,10 @@ export class BackendFacade {
     return this.request(`/users/${userId}/favorites`, { requiresAuth: true });
   }
 
+  getBookingsByUserID(userId: number) {
+    return this.request(`/bookings/user/${userId}`, { requiresAuth: true });
+  }
+
   verifyUser(token: string) {
     return this.request(`/users/verify?${new URLSearchParams({ token })}`);
   }
