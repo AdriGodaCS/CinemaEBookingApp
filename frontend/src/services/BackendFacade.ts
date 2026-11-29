@@ -200,7 +200,7 @@ export class BackendFacade {
     });
   }
 
-  deleteSeatLock(seatLockId: number, request: JsonValue) {
+  deleteSeatLock(seatLockId: number | string, request: JsonValue) {
     return this.request(`/seatlocks/${seatLockId}`, {
       method: "DELETE",
       body: request,

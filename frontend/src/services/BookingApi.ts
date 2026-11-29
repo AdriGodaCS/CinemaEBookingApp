@@ -3,6 +3,7 @@ import type { BookingDraft } from '@/context/BookingContext'
 import { TICKET_TYPES } from '@/types/show'
 import type { SeatMap, Show, TicketType } from '@/types/show'
 import { getOrderTotals } from '@/utils/BookingMath'
+import { isOwnLock, type SeatOwner } from './SeatOwner'
 
 // The backend stores only a seat COUNT per showroom, so the grid is built from it: rows A, B, C...
 // with SEATS_PER_ROW seats each (the last row may be shorter).
@@ -26,19 +27,20 @@ interface ShowroomData {
 }
 
 interface SeatLockData {
-    id: number
+    id: number | string
     showId: number
     seatId: number | string
-    customerId: number
+    customerId?: number | null
+    guestId?: string | null
     status: string
     expiresAt: string
 }
 
-function rowLetter(index: number): string {
+export function rowLetter(index: number): string {
     return String.fromCharCode(65 + index)
 }
 
-function seatLabel(seatId: number | string, seatsPerRow: number, seatCount: number): string | null {
+export function seatLabel(seatId: number | string, seatsPerRow: number, seatCount: number): string | null {
     if (typeof seatId === 'string') {
         return /^[A-Za-z]\d+$/.test(seatId) ? seatId.toUpperCase() : null
     }
@@ -68,7 +70,7 @@ export async function fetchShow(movieId: number, showId: number): Promise<Show> 
 
 // Builds the seat layout from GET /showrooms/{id} and marks seats held by other customers
 // using GET /seatlocks/show/{showId}.
-export async function fetchSeatMap(show: Show, currentUserId?: number): Promise<SeatMap> {
+export async function fetchSeatMap(show: Show, owner?: SeatOwner): Promise<SeatMap> {
     const showroom = (await backendFacade.getShowroomById(show.showroomId)) as ShowroomData | null | undefined
 
     if (!showroom || !showroom.seatCount || showroom.seatCount < 1) {
@@ -88,7 +90,10 @@ export async function fetchSeatMap(show: Show, currentUserId?: number): Promise<
         ;(locks ?? [])
             .filter((lock) => !INACTIVE_LOCK_STATUSES.includes((lock.status ?? '').toUpperCase()))
             // The customer's own held seats stay selectable
-            .filter((lock) => currentUserId === undefined || lock.customerId !== currentUserId)
+            .filter((lock) =>  {
+                const status = (lock.status ?? '').toUpperCase()
+                return !(owner && status == 'LOCKED' && isOwnLock(lock, owner))
+            })
             .forEach((lock) => {
                 // TODO (final demo): ignore locks whose expiresAt has passed. Automatic unlocking is not required yet.
                 const label = seatLabel(lock.seatId, seatsPerRow, seatCount)
