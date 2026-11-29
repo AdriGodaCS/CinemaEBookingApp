@@ -252,11 +252,12 @@ export class BackendFacade {
     });
   }
 
-  addFavorite(userId: number, movieId: number) {
-    return this.request(`/users/${userId}/favorites/${movieId}`, {
+  async addFavorite(userId: number, movieId: number): Promise<void> {
+    await this.request(`/users/${userId}/favorites/${movieId}`, {
       method: "POST",
       requiresAuth: true,
     });
+    await this.regenerateRecommendationsAfterFavoriteChange(userId);
   }
 
   resetPassword(request: JsonValue) {
@@ -308,11 +309,23 @@ export class BackendFacade {
     );
   }
 
-  removeFavorite(userId: number, movieId: number) {
-    return this.request(`/users/${userId}/favorites/${movieId}`, {
+  async removeFavorite(userId: number, movieId: number): Promise<void> {
+    await this.request(`/users/${userId}/favorites/${movieId}`, {
       method: "DELETE",
       requiresAuth: true,
     });
+    await this.regenerateRecommendationsAfterFavoriteChange(userId);
+  }
+
+  private async regenerateRecommendationsAfterFavoriteChange(userId: number) {
+    try {
+      await this.generateRecommendations(userId);
+    } catch (error) {
+      console.error(
+        "Failed to regenerate recommendations after favorite change:",
+        error,
+      );
+    }
   }
 
   createBooking(booking: JsonValue) {

@@ -19,6 +19,8 @@ public class Booking {
     @Field("customer_id")
     private Integer customerId;
 
+    private String confirmationEmail;
+
     @Field("show_id")
     private Integer showId;
 
@@ -76,6 +78,14 @@ public class Booking {
 
     public void setCustomerId(Integer customerId) {
         this.customerId = customerId;
+    }
+
+    public String getConfirmationEmail() {
+        return confirmationEmail;
+    }
+
+    public void setConfirmationEmail(String confirmationEmail) {
+        this.confirmationEmail = confirmationEmail;
     }
 
     public Integer getShowId() {
