@@ -9,6 +9,8 @@ import { useAuth } from '@/context/AuthContext'
 import { useBooking } from '@/context/BookingContext'
 import { formatShowDate, formatShowTime } from '@/utils/ShowFormat'
 import './BookingPage.css'
+import { holdSeats } from '@/services/SeatLockApi'
+import { getSeatOwner } from '@/services/SeatOwner'
 
 type BookingRouteParams = {
   movie_id: string
@@ -48,6 +50,7 @@ function BookingPage() {
   const [selectedSeats, setSelectedSeats] = useState<string[]>(savedDraft?.seats ?? [])
   const [formError, setFormError] = useState<string>('')
   const [notice, setNotice] = useState<string>('')
+  const [isHolding, setIsHolding] = useState<boolean>(false)
 
   // Load the movie, show, seat map, and ticket prices
   useEffect(() => {
@@ -67,7 +70,7 @@ function BookingPage() {
         const showData = await fetchShow(movieId, showId)
         const [movieResult, seatMapData, priceMap] = await Promise.all([
           backendFacade.getMovieById(movieId),
-          fetchSeatMap(showData, user?.id),
+          fetchSeatMap(showData, getSeatOwner(user?.id)),
           fetchTicketPrices(),
         ])
 
@@ -197,33 +200,49 @@ function BookingPage() {
     setSelectedSeats(sortSeats([...selectedSeats, seat]))
   }
 
-  const handleContinue = (): void => {
-    if (totalTickets === 0) {
-      setFormError('Select at least one ticket.')
-      return
-    }
+  const handleContinue = async (): Promise<void> => {
+  if (isHolding) return
 
-    if (selectedSeats.length !== totalTickets) {
-      const remaining = totalTickets - selectedSeats.length
-      setFormError(
-        remaining > 0
-          ? `Please select ${remaining} more seat${remaining === 1 ? '' : 's'}. Your seats must match your ${totalTickets} ticket${
-              totalTickets === 1 ? '' : 's'
-            }.`
-          : 'You have selected more seats than tickets.'
-      )
-      return
-    }
-
-    setFormError('')
-    // The booking is already saved in the booking context. Guests log in first and are then sent to checkout.
-    if (!isLoggedIn) {
-      navigate('/login', { state: { from: '/checkout' } })
-      return
-    }
-
-    navigate('/checkout')
+  if (totalTickets === 0) {
+    setFormError('Select at least one ticket.')
+    return
   }
+
+  if (selectedSeats.length !== totalTickets) {
+    const remaining = totalTickets - selectedSeats.length
+    setFormError(
+      remaining > 0
+        ? `Please select ${remaining} more seat${remaining === 1 ? '' : 's'}. Your seats must match your ${totalTickets} ticket${
+            totalTickets === 1 ? '' : 's'
+          }.`
+        : 'You have selected more seats than tickets.'
+    )
+    return
+  }
+
+  setFormError('')
+  setIsHolding(true)
+
+  try {
+    // Hold the seats first, as a guest or as a logged-in customer
+    await holdSeats(showId, getSeatOwner(user?.id), selectedSeats, seatMap)
+  } catch {
+    setFormError('One of your seats was just taken. Please choose different seats.')
+    // optionally re-run fetchSeatMap here so the taken seat shows as booked
+    setIsHolding(false)
+    return
+  }
+
+  setIsHolding(false)
+
+  // The booking is already saved in the booking context. Guests log in first and are then sent to checkout.
+  if (!isLoggedIn) {
+    navigate('/login', { state: { from: '/checkout' } })
+    return
+  }
+
+  navigate('/checkout')
+}
 
   const seatCountMessage =
     totalTickets === 0
@@ -294,7 +313,7 @@ function BookingPage() {
                       key={seat}
                       type="button"
                       className={isBooked ? 'seat booked' : isSelected ? 'seat selected' : 'seat'}
-                      disabled={isBooked}
+                      disabled={isBooked || isHolding}
                       aria-pressed={isSelected}
                       aria-label={`Seat ${seat}, ${isBooked ? 'unavailable' : isSelected ? 'selected' : 'available'}`}
                       onClick={() => toggleSeat(seat)}
@@ -376,7 +395,7 @@ function BookingPage() {
           </p>
         )}
 
-        <button type="button" className="booking-continue" onClick={handleContinue}>
+        <button type="button" className="booking-continue" onClick={handleContinue} disabled={isHolding}>
           Proceed to Checkout
         </button>
 

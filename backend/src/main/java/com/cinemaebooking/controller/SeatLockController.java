@@ -3,12 +3,13 @@ package com.cinemaebooking.controller;
 import com.cinemaebooking.model.seatlock.*;
 import com.cinemaebooking.service.SeatLockService;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/seatlocks")
@@ -35,7 +36,7 @@ public class SeatLockController {
     @PostMapping("/show/{showId}")
     public ResponseEntity<?> createSeatLock(
         @PathVariable Integer showId,
-        @RequestBody CreateSeatLockRequest seatLockRequest
+        @Valid @RequestBody CreateSeatLockRequest seatLockRequest
     ) {
         try {
             SeatLock createdSeatLock = seatLockService.createSeatLock(seatLockRequest);
@@ -55,15 +56,14 @@ public class SeatLockController {
 
     /****** DELETE ******/
 
-    // Delete a seat lock for a specific showId
+    // Delete a seat lock, only if the caller owns it (matching guestId or customerId)
     @DeleteMapping("/{seatLockId}")
     public ResponseEntity<Void> deleteSeatLock(
         @PathVariable String seatLockId,
         @RequestBody DeleteSeatLockRequest request
     ) {
         try {
-            SeatLock seatLock = seatLockService.getById(seatLockId);
-            seatLockService.deleteSeatLock(seatLock);
+            seatLockService.deleteSeatLock(seatLockId, request);
             return ResponseEntity.noContent().build();
         } catch (IllegalArgumentException e) {
             return ResponseEntity

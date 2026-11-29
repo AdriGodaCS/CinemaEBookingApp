@@ -11,8 +11,10 @@ public record CreateSeatLockRequest(
     @NotNull
     String seatId,
 
-    @NotNull
     Integer customerId,
+
+    @NotBlank
+    String guestId,
 
     @NotBlank
     String status,

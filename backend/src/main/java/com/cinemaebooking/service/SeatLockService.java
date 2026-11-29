@@ -4,6 +4,8 @@ import com.cinemaebooking.model.seatlock.*;
 import com.cinemaebooking.repository.SeatLockRepository;
 
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +36,7 @@ public class SeatLockService {
         seatLock.setShowId(request.showId());
         seatLock.setSeatId(request.seatId());
         seatLock.setCustomerId(request.customerId());
+        seatLock.setGuestId(request.guestId());
         seatLock.setStatus(request.status());
         seatLock.setLockedAt(request.lockedAt());
         seatLock.setExpiresAt(request.expiresAt());
@@ -47,7 +50,19 @@ public class SeatLockService {
         return seatLockRepository.save(seatLock);
     }
 
-    public void deleteSeatLock(SeatLock seatLock) {
-        seatLockRepository.delete(seatLock);
+    public void deleteSeatLock(String id, DeleteSeatLockRequest request) {
+    SeatLock lock = getById(id);
+
+    boolean guestMatches = request.guestId() != null
+        && request.guestId().equals(lock.getGuestId());
+    boolean customerMatches = request.customerId() != null
+        && request.customerId().equals(lock.getCustomerId());
+
+    if (!guestMatches && !customerMatches) {
+        throw new ResponseStatusException(
+            HttpStatus.FORBIDDEN, "You do not own this seat lock.");
     }
+
+    seatLockRepository.delete(lock);
+}
 }

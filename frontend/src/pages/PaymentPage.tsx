@@ -10,6 +10,8 @@ import { createBooking } from '@/services/BookingApi'
 import { isBookingComplete } from '@/utils/BookingMath'
 import './AuthPages.css'
 import './CheckoutPage.css'
+import { confirmSeats } from '@/services/SeatLockApi'
+import { getSeatOwner } from '@/services/SeatOwner'
 
 type SavedCard = {
     cardId: string
@@ -270,6 +272,11 @@ function PaymentPage() {
         try {
             const result = await createBooking(booking, selectedCardId)
 
+            try {
+                await confirmSeats(booking.showId, getSeatOwner(user?.id), booking.seats)
+            } catch (lockError) {
+                console.error('Booking saved but seatlocks could not be finalized', lockError)
+            }
             // Show the confirmation, then drop the saved order so the same seats cannot be booked twice
             navigate('/confirmation', {
                 replace: true,

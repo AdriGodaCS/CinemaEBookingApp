@@ -18,6 +18,8 @@ public class SeatLock {
     @Field("customer_id")
     private Integer customerId;
 
+    private String guestId;
+
     private String status;
 
     @Field("locked_at")
@@ -62,6 +64,14 @@ public class SeatLock {
 
     public void setCustomerId(Integer customerId) {
         this.customerId = customerId;
+    }
+
+    public String getGuestId() {
+        return guestId;
+    }
+
+    public void setGuestId(String guestId) {
+        this.guestId = guestId;
     }
 
     // Getter and Setter for status
