@@ -30,6 +30,26 @@
   gap: 1rem;
 }
 
+.order-history-section {
+  margin-top: 2rem;
+}
+
+.order-history-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.order-history-item {
+  border: 1px solid var(--line);
+  padding: 1rem;
+  background: #20252a;
+}
+
+.order-history-item h3,
+.order-history-item p {
+  margin: 0.4rem 0;
+}
+
 .favorite-movie {
   display: flex;
   flex-direction: column;

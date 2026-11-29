@@ -134,8 +134,8 @@ export interface BookingResult {
 //  - tickets and payment are free-form maps stored as they are, so they use the snake_case keys of the bookings
 //    sample data (seat_id, ticket_type, ...);
 //  - the customer comes from the login token, so no customer id is sent.
-// Fields the entity does not have yet (bookingFee, tax, confirmationEmail) are ignored by the server until they are
-// added to Booking.java. See booking-backend-fixes.md. The id, booking number, status, ticket numbers, and
+// Fields the entity does not have yet (bookingFee and tax) are ignored by the server until they are added to
+// Booking.java. The confirmationEmail is used for the booking confirmation email. The id, booking number, status, ticket numbers, and
 // timestamps must be created by the server, so they are not sent.
 export async function createBooking(booking: BookingDraft, paymentCardId: string): Promise<BookingResult> {
     const totals = getOrderTotals(booking)

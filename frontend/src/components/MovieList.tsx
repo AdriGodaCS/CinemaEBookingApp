@@ -126,7 +126,7 @@ function MovieList({
                 try {
 
                     const recommendation =
-                        await backendFacade.generateRecommendations(user.id) as Recommendation
+                        await backendFacade.getRecommendations(user.id) as Recommendation
                     const movies =
                         await backendFacade.getAllMovies() as Movie[]
                     const moviesById =

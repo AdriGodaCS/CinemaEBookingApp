@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import MovieCard from '../components/MovieCard'
 import { backendFacade } from '../services/BackendFacade'
 import type { Movie } from '@/types/movie'
+import { formatShowDate, formatShowTime } from '../utils/ShowFormat'
 import './AuthPages.css'
 import './ProfilePage.css'
 
@@ -32,6 +33,27 @@ type UserProfile = {
     paymentCards: PaymentCard[]
 }
 
+type BookingTicket = {
+    ticket_type?: string
+    seat_id?: string
+    price?: number
+}
+
+type BookingHistoryItem = {
+    id?: number
+    bookingNumber?: string
+    movieId?: number
+    showroomId?: number
+    showDate?: string
+    showTime?: string
+    tickets?: BookingTicket[]
+    subtotal?: number
+    discount?: number
+    total?: number
+    status?: string
+    createdAt?: string
+}
+
 function ProfilePage() {
     const { user } = useAuth()
     const [profile, setProfile] =
@@ -39,6 +61,15 @@ function ProfilePage() {
 
     const [favorites, setFavorites] =
         useState<Movie[]>([])
+
+    const [orderHistory, setOrderHistory] =
+        useState<BookingHistoryItem[]>([])
+
+    const [orderHistoryLoading, setOrderHistoryLoading] =
+        useState(true)
+
+    const [orderHistoryError, setOrderHistoryError] =
+        useState('')
 
     const [paymentCards, setPaymentCards] =
         useState<PaymentCard[]>([])
@@ -123,6 +154,7 @@ function ProfilePage() {
 
         loadProfile()
         loadFavorites()
+        loadOrderHistory()
     }, [user])
 
     const loadProfile = async () => {
@@ -274,6 +306,23 @@ function ProfilePage() {
             console.error(error)
         } finally {
             setLoading(false)
+        }
+    }
+
+    const loadOrderHistory = async () => {
+        if (!user) return
+
+        setOrderHistoryLoading(true)
+        setOrderHistoryError('')
+
+        try {
+            const bookings = await backendFacade.getBookingsByUserID(user.id) as BookingHistoryItem[]
+            setOrderHistory(bookings)
+        } catch (error) {
+            console.error('Failed to load order history:', error)
+            setOrderHistoryError('Order history could not be loaded.')
+        } finally {
+            setOrderHistoryLoading(false)
         }
     }
 
@@ -1369,6 +1418,55 @@ function ProfilePage() {
                                         Remove Favorite
                                     </button>
                                 </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                <section className="order-history-section" aria-labelledby="order-history-title">
+                    <h2 id="order-history-title">Order History</h2>
+
+                    {orderHistoryLoading ? (
+                        <p>Loading order history...</p>
+                    ) : orderHistoryError ? (
+                        <p className="field-error" role="alert">{orderHistoryError}</p>
+                    ) : orderHistory.length === 0 ? (
+                        <p>You have no previous bookings.</p>
+                    ) : (
+                        <div className="order-history-list">
+                            {orderHistory.map((booking, index) => (
+                                <article
+                                    className="order-history-item"
+                                    key={booking.id ?? booking.bookingNumber ?? index}
+                                >
+                                    <h3>
+                                        Booking {booking.bookingNumber ?? `#${booking.id ?? 'N/A'}`}
+                                    </h3>
+                                    <p><strong>Movie:</strong> {booking.movieId ? `Movie #${booking.movieId}` : 'N/A'}</p>
+                                    <p>
+                                        <strong>Showtime:</strong>{' '}
+                                        {booking.showDate ? formatShowDate(booking.showDate) : 'N/A'}
+                                        {booking.showTime ? ` at ${formatShowTime(booking.showTime)}` : ''}
+                                    </p>
+                                    <p><strong>Showroom:</strong> {booking.showroomId ?? 'N/A'}</p>
+                                    <p>
+                                        <strong>Tickets:</strong>{' '}
+                                        {booking.tickets?.length
+                                            ? booking.tickets.map((ticket, ticketIndex) => (
+                                                <span key={`${ticket.seat_id ?? 'ticket'}-${ticketIndex}`}>
+                                                    {ticketIndex > 0 ? ', ' : ''}
+                                                    {ticket.ticket_type ?? 'Ticket'}
+                                                    {ticket.seat_id ? ` (Seat ${ticket.seat_id})` : ''}
+                                                </span>
+                                            ))
+                                            : 'N/A'}
+                                    </p>
+                                    <p><strong>Subtotal:</strong> {booking.subtotal != null ? `$${booking.subtotal.toFixed(2)}` : 'N/A'}</p>                                    
+                                    <p><strong>Total:</strong> {booking.total != null ? `$${booking.total.toFixed(2)}` : 'N/A'}</p>                                    
+                                    {booking.createdAt && (
+                                        <p><strong>Booked:</strong> {booking.createdAt}</p>
+                                    )}
+                                </article>
                             ))}
                         </div>
                     )}
