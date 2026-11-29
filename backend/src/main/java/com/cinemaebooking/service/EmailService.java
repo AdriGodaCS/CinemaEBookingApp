@@ -53,7 +53,7 @@ public class EmailService {
         }
 
         text.append("\nSubtotal: ").append(formatAmount(booking.getSubtotal())).append('\n')                
-                .append("Total: ").append(formatAmount(booking.getTotal())).append('\n')                
+                .append("Total: ").append(formatAmount(booking.getTotal())).append('\n');
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
