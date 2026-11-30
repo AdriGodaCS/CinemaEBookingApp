@@ -43,6 +43,7 @@ type BookingHistoryItem = {
     id?: number
     bookingNumber?: string
     movieId?: number
+    movieTitle?: string
     showroomId?: number
     showDate?: string
     showTime?: string
@@ -317,7 +318,25 @@ function ProfilePage() {
 
         try {
             const bookings = await backendFacade.getBookingsByUserID(user.id) as BookingHistoryItem[]
-            setOrderHistory(bookings)
+            const movieIds = [...new Set(
+                bookings.flatMap((booking) =>
+                    typeof booking.movieId === 'number' ? [booking.movieId] : []
+                )
+            )]
+            const movies = await Promise.all(
+                movieIds.map(async (movieId) => {
+                    const movie = await backendFacade.getMovieById(movieId) as Movie | null
+                    return [movieId, movie?.title] as const
+                })
+            )
+            const movieTitles = new Map(movies)
+
+            setOrderHistory(bookings.map((booking) => ({
+                ...booking,
+                movieTitle: booking.movieId != null
+                    ? movieTitles.get(booking.movieId)
+                    : undefined,
+            })))
         } catch (error) {
             console.error('Failed to load order history:', error)
             setOrderHistoryError('Order history could not be loaded.')
@@ -1442,7 +1461,7 @@ function ProfilePage() {
                                     <h3>
                                         Booking {booking.bookingNumber ?? `#${booking.id ?? 'N/A'}`}
                                     </h3>
-                                    <p><strong>Movie:</strong> {booking.movieId ? `Movie #${booking.movieId}` : 'N/A'}</p>
+                                    <p><strong>Movie:</strong> {booking.movieTitle ?? 'N/A'}</p>
                                     <p>
                                         <strong>Showtime:</strong>{' '}
                                         {booking.showDate ? formatShowDate(booking.showDate) : 'N/A'}
