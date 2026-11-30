@@ -89,13 +89,18 @@ export async function fetchSeatMap(show: Show, owner?: SeatOwner): Promise<SeatM
 
         ;(locks ?? [])
             .filter((lock) => !INACTIVE_LOCK_STATUSES.includes((lock.status ?? '').toUpperCase()))
-            // The customer's own held seats stay selectable
-            .filter((lock) =>  {
+            // A temporary hold whose time has passed no longer blocks the seat
+            .filter((lock) => {
+                if ((lock.status ?? '').toUpperCase() !== 'LOCKED') return true
+                const expires = Date.parse(lock.expiresAt ?? '')
+                return Number.isNaN(expires) || expires > Date.now()
+            })
+            // Only the visitor's own temporary holds stay selectable. BOOKED seats are always unavailable.
+            .filter((lock) => {
                 const status = (lock.status ?? '').toUpperCase()
-                return !(owner && status == 'LOCKED' && isOwnLock(lock, owner))
+                return !(owner && status === 'LOCKED' && isOwnLock(lock, owner))
             })
             .forEach((lock) => {
-                // TODO (final demo): ignore locks whose expiresAt has passed. Automatic unlocking is not required yet.
                 const label = seatLabel(lock.seatId, seatsPerRow, seatCount)
                 if (label) unavailable.add(label)
             })
