@@ -19,7 +19,7 @@ import java.util.Optional;
 public class SeatLockService {
 
     private final SeatLockRepository seatLockRepository;
-    private static final long HOLD_MINUTES = 1;
+    private static final long HOLD_MINUTES = 5;
 
     public SeatLockService(SeatLockRepository seatLockRepository) {
         this.seatLockRepository = seatLockRepository;
