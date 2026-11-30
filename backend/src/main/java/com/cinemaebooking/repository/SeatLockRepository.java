@@ -14,8 +14,6 @@ public interface SeatLockRepository extends MongoRepository<SeatLock, String> {
 
     List<SeatLock> findByShowId(Integer showId);
 
-    Optional<SeatLock> findByShowIdAndSeatId(Integer showId, String seatId);
-
     List<SeatLock> findByLockedAt(String lockedAt);
 
     List<SeatLock> findByExpiresAt(String expiresAt);
@@ -23,4 +21,6 @@ public interface SeatLockRepository extends MongoRepository<SeatLock, String> {
     Optional<SeatLock> findTopByOrderByIdDesc();
 
     Boolean existsByShowIdAndSeatId(Integer showId, String seatId);
+
+    List<SeatLock> findByShowIdAndSeatId(Integer showId, String seatId);
 }

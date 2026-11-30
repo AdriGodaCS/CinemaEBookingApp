@@ -11,6 +11,7 @@ import { formatShowDate, formatShowTime } from '@/utils/ShowFormat'
 import './BookingPage.css'
 import { holdSeats } from '@/services/SeatLockApi'
 import { getSeatOwner } from '@/services/SeatOwner'
+import { clearHold, saveHold } from '@/services/HoldTimer'
 
 type BookingRouteParams = {
   movie_id: string
@@ -189,8 +190,7 @@ function BookingPage() {
 
     if (selectedSeats.length >= totalTickets) {
       setFormError(
-        `You have ${totalTickets} ticket${totalTickets === 1 ? '' : 's'}, so you can select ${totalTickets} seat${
-          totalTickets === 1 ? '' : 's'
+        `You have ${totalTickets} ticket${totalTickets === 1 ? '' : 's'}, so you can select ${totalTickets} seat${totalTickets === 1 ? '' : 's'
         }. Deselect a seat to choose a different one.`
       )
       return
@@ -201,48 +201,52 @@ function BookingPage() {
   }
 
   const handleContinue = async (): Promise<void> => {
-  if (isHolding) return
+    if (isHolding) return
 
-  if (totalTickets === 0) {
-    setFormError('Select at least one ticket.')
-    return
-  }
+    if (totalTickets === 0) {
+      setFormError('Select at least one ticket.')
+      return
+    }
 
-  if (selectedSeats.length !== totalTickets) {
-    const remaining = totalTickets - selectedSeats.length
-    setFormError(
-      remaining > 0
-        ? `Please select ${remaining} more seat${remaining === 1 ? '' : 's'}. Your seats must match your ${totalTickets} ticket${
-            totalTickets === 1 ? '' : 's'
+    if (selectedSeats.length !== totalTickets) {
+      const remaining = totalTickets - selectedSeats.length
+      setFormError(
+        remaining > 0
+          ? `Please select ${remaining} more seat${remaining === 1 ? '' : 's'}. Your seats must match your ${totalTickets} ticket${totalTickets === 1 ? '' : 's'
           }.`
-        : 'You have selected more seats than tickets.'
-    )
-    return
+          : 'You have selected more seats than tickets.'
+      )
+      return
+    }
+
+    setFormError('')
+    setIsHolding(true)
+
+    try {
+      // Hold the seats first, as a guest or as a logged-in customer
+      const expiresAt = await holdSeats(showId, getSeatOwner(user?.id), selectedSeats, seatMap)
+      if (expiresAt !== null) {
+        saveHold(showId, expiresAt)
+      } else {
+        clearHold()
+      }
+    } catch {
+      setFormError('One of your seats was just taken. Please choose different seats.')
+      // optionally re-run fetchSeatMap here so the taken seat shows as booked
+      setIsHolding(false)
+      return
+    }
+
+
+
+    // The booking is already saved in the booking context. Guests log in first and are then sent to checkout.
+    if (!isLoggedIn) {
+      navigate('/login', { state: { from: '/checkout' } })
+      return
+    }
+
+    navigate('/checkout')
   }
-
-  setFormError('')
-  setIsHolding(true)
-
-  try {
-    // Hold the seats first, as a guest or as a logged-in customer
-    await holdSeats(showId, getSeatOwner(user?.id), selectedSeats, seatMap)
-  } catch {
-    setFormError('One of your seats was just taken. Please choose different seats.')
-    // optionally re-run fetchSeatMap here so the taken seat shows as booked
-    setIsHolding(false)
-    return
-  }
-
-  setIsHolding(false)
-
-  // The booking is already saved in the booking context. Guests log in first and are then sent to checkout.
-  if (!isLoggedIn) {
-    navigate('/login', { state: { from: '/checkout' } })
-    return
-  }
-
-  navigate('/checkout')
-}
 
   const seatCountMessage =
     totalTickets === 0
@@ -304,24 +308,24 @@ function BookingPage() {
                 {Array.from({ length: seatMap.seatsPerRow }, (_, index) => index + 1)
                   .filter((number) => rowIndex * seatMap.seatsPerRow + number <= seatMap.seatCount)
                   .map((number) => {
-                  const seat = `${row}${number}`
-                  const isBooked = unavailable.has(seat)
-                  const isSelected = selectedSeats.includes(seat)
+                    const seat = `${row}${number}`
+                    const isBooked = unavailable.has(seat)
+                    const isSelected = selectedSeats.includes(seat)
 
-                  return (
-                    <button
-                      key={seat}
-                      type="button"
-                      className={isBooked ? 'seat booked' : isSelected ? 'seat selected' : 'seat'}
-                      disabled={isBooked || isHolding}
-                      aria-pressed={isSelected}
-                      aria-label={`Seat ${seat}, ${isBooked ? 'unavailable' : isSelected ? 'selected' : 'available'}`}
-                      onClick={() => toggleSeat(seat)}
-                    >
-                      {number}
-                    </button>
-                  )
-                })}
+                    return (
+                      <button
+                        key={seat}
+                        type="button"
+                        className={isBooked ? 'seat booked' : isSelected ? 'seat selected' : 'seat'}
+                        disabled={isBooked || isHolding}
+                        aria-pressed={isSelected}
+                        aria-label={`Seat ${seat}, ${isBooked ? 'unavailable' : isSelected ? 'selected' : 'available'}`}
+                        onClick={() => toggleSeat(seat)}
+                      >
+                        {number}
+                      </button>
+                    )
+                  })}
               </div>
             ))}
           </div>

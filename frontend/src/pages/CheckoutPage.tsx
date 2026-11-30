@@ -6,6 +6,7 @@ import OrderSummary from '@/components/OrderSummary'
 import { useAuth } from '@/context/AuthContext'
 import { useBooking } from '@/context/BookingContext'
 import { isBookingComplete } from '@/utils/BookingMath'
+import { formatRemaining, useSeatHold } from '@/hooks/useSeatHold'
 import './AuthPages.css'
 import './CheckoutPage.css'
 
@@ -24,6 +25,7 @@ function CheckoutPage() {
     const [useAccountEmail, setUseAccountEmail] = useState<boolean>(!savedEmail || savedEmail === accountEmail)
     const [otherEmail, setOtherEmail] = useState<string>(savedEmail && savedEmail !== accountEmail ? savedEmail : '')
     const [emailError, setEmailError] = useState<string>('')
+    const hold = useSeatHold(booking?.showId)
 
     if (!isBookingComplete(booking)) {
         return (
@@ -43,6 +45,8 @@ function CheckoutPage() {
 
     const handleContinue = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
+
+        if (hold.expired) return
 
         const chosen = useAccountEmail ? accountEmail : otherEmail.trim()
 
@@ -65,7 +69,16 @@ function CheckoutPage() {
             <div className="auth-card checkout-card">
                 <h1 id="checkout-title">Checkout</h1>
                 <p className="auth-intro">Review your order, then confirm where to send your confirmation email.</p>
+                {hold.hasHold && !hold.expired && (
+                    <p className="form-message">Your seats are held for {formatRemaining(hold.remainingMs)}.</p>
+                )}
 
+                {hold.expired && (
+                    <p className="form-message error" role="alert">
+                        Your seat hold has expired.{' '}
+                        <Link to={`/movie/${booking.movieId}/booking/${booking.showId}`}>Choose your seats again</Link>
+                    </p>
+                )}
                 <OrderSummary booking={booking} />
 
                 <p>
@@ -129,7 +142,7 @@ function CheckoutPage() {
                         )}
                     </fieldset>
 
-                    <button type="submit" className="auth-button">
+                    <button type="submit" className="auth-button" disabled={hold.expired}>
                         Continue to payment
                     </button>
                 </form>
