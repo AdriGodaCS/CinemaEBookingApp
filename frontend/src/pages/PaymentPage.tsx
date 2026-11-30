@@ -12,6 +12,8 @@ import './AuthPages.css'
 import './CheckoutPage.css'
 import { confirmSeats } from '@/services/SeatLockApi'
 import { getSeatOwner } from '@/services/SeatOwner'
+import { formatRemaining, useSeatHold } from '@/hooks/useSeatHold'
+import { clearHold } from '@/services/HoldTimer'
 
 type SavedCard = {
     cardId: string
@@ -133,6 +135,8 @@ function PaymentPage() {
             cancelled = true
         }
     }, [user?.id])
+
+    const hold = useSeatHold(booking?.showId)
 
     if (!isBookingComplete(booking) || !booking.email) {
         return (
@@ -261,6 +265,12 @@ function PaymentPage() {
         setOrderError('')
         setSeatsTaken(false)
 
+        if (hold.expired) {
+            setSeatsTaken(true)
+            setOrderError('Your seat hold expired, so your order was not placed.')
+            return
+        }
+
         if (selectedIndex === -1) {
             setSelectError('Choose a payment card to continue.')
             return
@@ -277,6 +287,9 @@ function PaymentPage() {
             } catch (lockError) {
                 console.error('Booking saved but seatlocks could not be finalized', lockError)
             }
+
+            clearHold()
+
             // Show the confirmation, then drop the saved order so the same seats cannot be booked twice
             navigate('/confirmation', {
                 replace: true,
@@ -313,6 +326,17 @@ function PaymentPage() {
                     Choose the card you would like to pay with, or add a new one, then confirm your order to book your
                     seats.
                 </p>
+
+                {hold.hasHold && !hold.expired && (
+                    <p className="form-message">Your seats are held for {formatRemaining(hold.remainingMs)}.</p>
+                )}
+
+                {hold.expired && (
+                    <p className="form-message error" role="alert">
+                        Your seat hold has expired.{' '}
+                        <Link to={`/movie/${booking.movieId}/booking/${booking.showId}`}>Choose your seats again</Link>
+                    </p>
+                )}
 
                 <OrderSummary booking={booking} email={booking.email} />
 
@@ -533,7 +557,7 @@ function PaymentPage() {
                     )}
 
                     {/* Belongs to the saved-cards form above, wherever it sits on the page */}
-                    <button type="submit" form="pay-form" className="auth-button" disabled={placing}>
+                    <button type="submit" form="pay-form" className="auth-button" disabled={placing || hold.expired}>
                         {placing ? 'Booking your seats...' : 'Pay and book seats'}
                     </button>
                 </div>
