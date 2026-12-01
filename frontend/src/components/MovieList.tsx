@@ -110,6 +110,8 @@ function MovieList({
     const [favoriteMovieIds, setFavoriteMovieIds] =
         useState<Set<number>>(new Set())
 
+    const showRecommendations = !(input ?? '').trim() && !(genre ?? '').trim()
+
     useEffect(() => {
         const fetchRecommendations =
             async () => {
@@ -302,7 +304,7 @@ function MovieList({
             data-genre={genre}
         >
             {
-                isLoggedIn && (
+                isLoggedIn && showRecommendations && (
 
                     <section
                         className="movie-section"
