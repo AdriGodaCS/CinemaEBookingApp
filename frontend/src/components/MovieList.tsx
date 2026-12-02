@@ -187,21 +187,10 @@ function MovieList({
                                 ),
                         )
 
-                    const matchingShows =
-                        shows.filter(
-                            (show) =>
-                                isWithinDateRange(
-                                    show,
-                                    fromDate,
-                                    toDate,
-                                )
-                        )
-
                     return {
                         movie,
                         hasFutureShow,
-                        hasNoShows:
-                            matchingShows.length === 0,
+                        hasNoShows: shows.length === 0,
                     }
 
 

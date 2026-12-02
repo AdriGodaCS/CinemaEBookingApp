@@ -48,6 +48,12 @@ function Home() {
                             <input
                                 id="movie-show-date-from"
                                 type="date"
+                                value={fromDate}
+                                onChange={(event) =>
+                                    setFromDate(
+                                        event.target.value
+                                    )
+                                }
                             />
                         </div>
                         <div>
