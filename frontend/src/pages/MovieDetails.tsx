@@ -4,6 +4,7 @@ import type { Movie } from '@/types/movie'
 import type { Show } from '@/types/show'
 import { backendFacade } from '@/services/BackendFacade'
 import { fetchShowsForMovie } from '@/services/BookingApi'
+import { parseShowDateTime } from '@/utils/ShowFormat'
 import ShowtimesList from '@/components/ShowtimesList'
 import { CastAndCrew } from '@/components/CastAndCrew'
 import styles from './MovieDetails.module.css'
@@ -64,10 +65,13 @@ export const MovieDetails = () => {
             setShowtimesError(null);
             try {
                 const shows = await fetchShowsForMovie(movieId);
+                const now = new Date();
                 setShowtimes(
-                    [...shows].sort((a, b) =>
-                        (a.showDate + a.showTime).localeCompare(b.showDate + b.showTime)
-                    )
+                    shows
+                        .filter((show) => parseShowDateTime(show) >= now)
+                        .sort((a, b) =>
+                            (a.showDate + a.showTime).localeCompare(b.showDate + b.showTime)
+                        )
                 );
             } catch (err) {
                 console.error('Failed to load showtimes:', err);

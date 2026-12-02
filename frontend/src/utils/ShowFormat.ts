@@ -1,3 +1,43 @@
+export function parseShowDateTime(show: {
+    showDate: string
+    showTime: string
+}): Date {
+    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(show.showDate)
+    const timeMatch = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(show.showTime)
+
+    if (!dateMatch || !timeMatch) {
+        throw new Error(
+            `Invalid show date/time: ${show.showDate} ${show.showTime}`,
+        )
+    }
+
+    const [, year, month, day] = dateMatch
+    const [, hour, minute, second = '0'] = timeMatch
+    const parsedDate = new Date(
+        Number(year),
+        Number(month) - 1,
+        Number(day),
+        Number(hour),
+        Number(minute),
+        Number(second),
+    )
+
+    if (
+        parsedDate.getFullYear() !== Number(year) ||
+        parsedDate.getMonth() !== Number(month) - 1 ||
+        parsedDate.getDate() !== Number(day) ||
+        parsedDate.getHours() !== Number(hour) ||
+        parsedDate.getMinutes() !== Number(minute) ||
+        parsedDate.getSeconds() !== Number(second)
+    ) {
+        throw new Error(
+            `Invalid show date/time: ${show.showDate} ${show.showTime}`,
+        )
+    }
+
+    return parsedDate
+}
+
 // "2026-10-15" -> "Thu, Oct 15, 2026". Built from the parts so the date never shifts by a day
 // (new Date("2026-10-15") is read as midnight UTC, which is the previous evening in US time zones).
 export function formatShowDate(value: string): string {

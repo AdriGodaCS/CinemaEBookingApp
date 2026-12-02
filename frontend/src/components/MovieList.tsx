@@ -2,6 +2,7 @@ import { backendFacade } from '../services/BackendFacade'
 import type { Recommendation } from '../services/BackendFacade'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { parseShowDateTime } from '../utils/ShowFormat'
 import MovieCard from './MovieCard'
 import './MovieList.css'
 
@@ -24,43 +25,6 @@ type MovieListProps = {
     genre?: string
     fromDate?: string
     toDate?: string
-}
-
-const parseShowDateTime = (show: Show): Date => {
-    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(show.showDate)
-    const timeMatch = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(show.showTime)
-
-    if (!dateMatch || !timeMatch) {
-        throw new Error(
-            `Invalid show date/time: ${show.showDate} ${show.showTime}`,
-        )
-    }
-
-    const [, year, month, day] = dateMatch
-    const [, hour, minute, second = '0'] = timeMatch
-    const parsedDate = new Date(
-        Number(year),
-        Number(month) - 1,
-        Number(day),
-        Number(hour),
-        Number(minute),
-        Number(second),
-    )
-
-    if (
-        parsedDate.getFullYear() !== Number(year) ||
-        parsedDate.getMonth() !== Number(month) - 1 ||
-        parsedDate.getDate() !== Number(day) ||
-        parsedDate.getHours() !== Number(hour) ||
-        parsedDate.getMinutes() !== Number(minute) ||
-        parsedDate.getSeconds() !== Number(second)
-    ) {
-        throw new Error(
-            `Invalid show date/time: ${show.showDate} ${show.showTime}`,
-        )
-    }
-
-    return parsedDate
 }
 
 const isWithinDateRange = (
