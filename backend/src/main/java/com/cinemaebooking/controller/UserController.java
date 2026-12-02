@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @RestController
@@ -182,19 +183,21 @@ public class UserController {
         }
 
         @PostMapping("/{id}/cards")
-        public ResponseEntity<Void> addCard(
+        public ResponseEntity<?> addCard(
                         @PathVariable Integer id,
                         @RequestBody AddPaymentCardRequest request,
                         Authentication authentication) {
-                if (id != getCurrentUser(authentication).getBody().id()) {
-                        throw new IllegalArgumentException("User may mot edit a profile that is not theirs");
+                if (!Objects.equals(id, getCurrentUser(authentication).getBody().id())) {
+                        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
                 }
 
-                userService.addPaymentCard(
-                                id,
-                                request);
-
-                return ResponseEntity.ok().build();
+                try {
+                        userService.addPaymentCard(id, request);
+                        return ResponseEntity.ok().build();
+                } catch (IllegalArgumentException e) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                        .body(Map.of("message", e.getMessage()));
+                }
 
         }
 
@@ -204,7 +207,7 @@ public class UserController {
                         @PathVariable Integer movieId,
                         Authentication authentication) {
                 if (userId != getCurrentUser(authentication).getBody().id()) {
-                        throw new IllegalArgumentException("User may mot edit a profile that is not theirs");
+                        throw new IllegalArgumentException("User may not edit a profile that is not theirs");
                 }
 
                 userService.addFavorite(

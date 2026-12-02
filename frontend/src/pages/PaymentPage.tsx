@@ -254,7 +254,11 @@ function PaymentPage() {
             setShowAddForm(false)
             setAddedMessage('Your card was added to your profile and selected for this order.')
         } catch (error) {
-            setAddError(error instanceof Error ? error.message : 'We could not add this card. Please try again.')
+            if (error instanceof BackendError && error.status === 409) {
+                setAddError(error.message)
+            } else {
+                setAddError(error instanceof Error ? error.message : 'We could not add this card. Please try again.')
+            }
         } finally {
             setSaving(false)
         }
